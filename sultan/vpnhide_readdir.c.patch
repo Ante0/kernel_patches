@@ -1,0 +1,12 @@
+diff --git a/fs/readdir.c.1 b/fs/readdir.c
+index 637705d2d..0add2f8f5 100644
+--- a/fs/readdir.c.1
++++ b/fs/readdir.c
+@@ -21,6 +21,7 @@
+ #include <linux/unistd.h>
+ #include <linux/compat.h>
+ #include <linux/uaccess.h>
++#include <linux/vpnhide.h>
+ #ifdef CONFIG_KSU_SUSFS
+ #include <linux/susfs_def.h>
+ #endif // #ifdef CONFIG_KSU_SUSFS
