@@ -1,6 +1,6 @@
-diff --git a/kernel/core/init.c.1 b/kernel/core/init.c
-index 3c404cf2..1651b739 100644
---- a/kernel/core/init.c.1
+diff --git a/kernel/core/init.c b/kernel/core/init.c
+index 3c404cf2..f42e6809 100644
+--- a/kernel/core/init.c
 +++ b/kernel/core/init.c
 @@ -5,6 +5,7 @@
  #include <linux/rcupdate.h>
@@ -75,23 +75,12 @@ index 3c404cf2..1651b739 100644
  
  #ifdef CONFIG_KSU_DEBUG
  	pr_alert("*************************************************************");
-@@ -129,6 +97,7 @@ int __init kernelsu_init(void)
- 	pr_alert("**     NOTICE NOTICE NOTICE NOTICE NOTICE NOTICE NOTICE    **");
- 	pr_alert("*************************************************************");
- #endif
-+
- 	if (allow_shell) {
- 		pr_alert("shell is allowed at init!");
- 	}
-@@ -149,86 +118,48 @@ int __init kernelsu_init(void)
+@@ -149,86 +117,44 @@ int __init kernelsu_init(void)
  		return ret;
  	}
  
 -	ksu_syscall_hook_init();
-+#ifdef CONFIG_KSU_SUSFS
-+	susfs_init();
-+#endif // #ifdef KSU_SUSFS
- 
+-
 -	// Block modules early, before vendor modules are loaded in second stage.
  	ksu_module_blacklist_init();
  
@@ -187,7 +176,7 @@ index 3c404cf2..1651b739 100644
  
  	// Wait for any in-flight RCU readers (e.g. handler traversing allow_list)
  	synchronize_rcu();
-@@ -241,11 +172,15 @@ void __exit kernelsu_exit(void)
+@@ -241,11 +167,15 @@ void __exit kernelsu_exit(void)
  	ksu_allowlist_exit();
  
  	ksu_shell_su_adb_only_exit();
