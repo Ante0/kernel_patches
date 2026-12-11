@@ -1,8 +1,8 @@
-diff --git a/kernel/supercall/dispatch.c.1 b/kernel/supercall/dispatch.c
-index 498814e6..307a616a 100644
---- a/kernel/supercall/dispatch.c.1
+diff --git a/kernel/supercall/dispatch.c b/kernel/supercall/dispatch.c
+index 32f13dc9..9caa6004 100644
+--- a/kernel/supercall/dispatch.c
 +++ b/kernel/supercall/dispatch.c
-@@ -835,11 +835,7 @@ static int do_get_hook_mode(void __user *arg)
+@@ -796,11 +796,7 @@ static int do_get_hook_mode(void __user *arg)
  {
      struct ksu_get_hook_mode_cmd cmd = {0};
  
@@ -11,7 +11,7 @@ index 498814e6..307a616a 100644
 -#else
 -    strscpy(cmd.mode, "Kprobes", sizeof(cmd.mode));
 -#endif
-+    strscpy(cmd.mode, "Inline (SuSFS)", sizeof(cmd.mode));
++    strscpy(cmd.mode, "Inline (susfs)", sizeof(cmd.mode));
  
      if (copy_to_user(arg, &cmd, sizeof(cmd))) {
          pr_err("get_hook_mode: copy_to_user failed\n");
