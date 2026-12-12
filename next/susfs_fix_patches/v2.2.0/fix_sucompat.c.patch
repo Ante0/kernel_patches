@@ -1,10 +1,10 @@
 diff --git a/kernel/feature/sucompat.c.1 b/kernel/feature/sucompat.c
 old mode 100644
 new mode 100755
-index 3dc6dc8c..324cb06c
+index 3dc6dc8c..2abd2db9
 --- a/kernel/feature/sucompat.c.1
 +++ b/kernel/feature/sucompat.c
-@@ -24,28 +24,36 @@
+@@ -24,28 +24,38 @@
  #include "klog.h" // IWYU pragma: keep
  #include "runtime/ksud.h"
  #include "feature/sucompat.h"
@@ -24,6 +24,8 @@ index 3dc6dc8c..324cb06c
 +static const char sh_path[] = SH_PATH;
 +static const char su_path[] = SU_PATH;
 +static const char ksud_path[] = KSUD_PATH;
++
++DEFINE_STATIC_KEY_TRUE(ksu_su_compat_enabled);
  
  static int su_compat_feature_get(u64 *value)
  {
@@ -46,7 +48,7 @@ index 3dc6dc8c..324cb06c
  	pr_info("su_compat: set to %d\n", enable);
  	return 0;
  }
-@@ -57,219 +65,194 @@ static const struct ksu_feature_handler su_compat_handler = {
+@@ -57,219 +67,194 @@ static const struct ksu_feature_handler su_compat_handler = {
  	.set_handler = su_compat_feature_set,
  };
  
@@ -136,10 +138,8 @@ index 3dc6dc8c..324cb06c
 +        }
 +        ksu_sulog_emit_pending(pending_sucompat, ret, GFP_KERNEL);
 +        return 0;
- 	}
- 
--do_orig_facessat:
--	return ksu_syscall_table[orig_nr](regs);
++	}
++
 +    if (likely(!strstr(filename->name, "/app_process") && !strstr(filename->name, "/adbd") && !strstr(filename->name, "/stub_zygote"))) {
 +        pr_info("susfs: mark no sucompat checks for pid: '%d', exec: '%s'\n", current->pid, filename->name);
 +        susfs_set_current_proc_no_su();
@@ -147,8 +147,10 @@ index 3dc6dc8c..324cb06c
 +        //   the sus mounts, tho other susfs features still rely on proc_umounted check, but
 +        //   it is fine to not spoof for init spawned processes.
 +        return 0;
-+	}
-+
+ 	}
+ 
+-do_orig_facessat:
+-	return ksu_syscall_table[orig_nr](regs);
 +#ifdef CONFIG_COMPAT
 +    if (unlikely(envp_user->is_compat))
 +        ret = ksu_adb_root_handle_execveat(filename->name, (void ***)&envp_user->ptr.compat);
@@ -328,47 +330,47 @@ index 3dc6dc8c..324cb06c
 +    }
 +
 +    ksu_sulog_emit_pending(pending_sucompat, ret, GFP_KERNEL);
- 
--do_orig_execve:
--	return ksu_syscall_table[orig_nr](regs);
++
 +    if (ret) {
 +        pr_err("escape_with_root_profile() failed: %d\n", ret);
 +        return -EINVAL;
 +    }
 +    return 0;
- }
++}
  
--long ksu_handle_execve_sucompat(const char __user **filename_user, int orig_nr, struct pt_regs *regs)
+-do_orig_execve:
+-	return ksu_syscall_table[orig_nr](regs);
 +int ksu_handle_post_execveat_sucompat(int *fd, struct filename **filename_ptr,
 +                 void *argv_user, void *envp_user,
 +                 int *flags, int *retval)
- {
--	return ksu_handle_execve_sucompat_common(filename_user, (const char __user *const __user *)PT_REGS_PARM2(regs),
--						 PT_REGS_PARM3(regs), false, orig_nr, regs);
++{
 +    if (*retval >= 0) {
 +        (void)ksu_install_su_fd();
 +    }
 +    return 0;
  }
  
--long ksu_handle_execveat_sucompat(const char __user **filename_user, int orig_nr, struct pt_regs *regs)
+-long ksu_handle_execve_sucompat(const char __user **filename_user, int orig_nr, struct pt_regs *regs)
 +extern struct static_key_true is_first_zygote;
 +
 +int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv,
 +            void *envp, int *flags)
  {
--	return ksu_handle_execve_sucompat_common(filename_user, (const char __user *const __user *)PT_REGS_PARM3(regs),
--						 PT_REGS_SYSCALL_PARM4(regs), true, orig_nr, regs);
+-	return ksu_handle_execve_sucompat_common(filename_user, (const char __user *const __user *)PT_REGS_PARM2(regs),
+-						 PT_REGS_PARM3(regs), false, orig_nr, regs);
 +    if (static_branch_unlikely(&is_first_zygote))
 +        (void)ksu_handle_execveat_ksud(fd, filename_ptr, argv, envp, flags);
 +
 +    return ksu_handle_execveat_sucompat(fd, filename_ptr, argv, envp,
 +                        flags);
-+}
-+
+ }
+ 
+-long ksu_handle_execveat_sucompat(const char __user **filename_user, int orig_nr, struct pt_regs *regs)
 +int ksu_handle_faccessat(int *dfd, struct filename **filename, int *mode,
 +             int *__unused_flags)
-+{
+ {
+-	return ksu_handle_execve_sucompat_common(filename_user, (const char __user *const __user *)PT_REGS_PARM3(regs),
+-						 PT_REGS_SYSCALL_PARM4(regs), true, orig_nr, regs);
 +    if (unlikely(IS_ERR(*filename) || (*filename)->name == NULL))
 +        return 0;
 +
